@@ -19,12 +19,28 @@ M.insert_surround = function(args)
     local buffer = require("nvim-surround.buffer")
     local input = require("nvim-surround.input")
     local char = input.get_char()
-    local curpos = buffer.get_curpos()
     local delimiters = config.get_delimiters(char, args.line_mode)
     if not delimiters then
         return
     end
 
+    if #delimiters[1] == 1 and #delimiters[2] == 1 then
+        local lhs, rhs = delimiters[1][1], delimiters[2][1]
+        local left_move =
+            string.rep(vim.api.nvim_replace_termcodes("<C-g>U<Left>", true, false, true), vim.fn.strchars(rhs, 1))
+        if left_move ~= "" then
+            vim.api.nvim_feedkeys(left_move, "ni", false)
+        end
+        if rhs ~= "" then
+            vim.api.nvim_feedkeys(rhs, "ni", true)
+        end
+        if lhs ~= "" then
+            vim.api.nvim_feedkeys(lhs, "ni", true)
+        end
+        return
+    end
+
+    local curpos = buffer.get_curpos()
     buffer.insert_text(curpos, delimiters[2])
     buffer.insert_text(curpos, delimiters[1])
     buffer.set_curpos({ curpos[1] + #delimiters[1] - 1, curpos[2] + #delimiters[1][#delimiters[1]] })

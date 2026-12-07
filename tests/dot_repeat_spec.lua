@@ -1,4 +1,5 @@
 local cr = vim.api.nvim_replace_termcodes("<CR>", true, false, true)
+local ctrl_g = vim.api.nvim_replace_termcodes("<C-g>", true, false, true)
 local esc = vim.api.nvim_replace_termcodes("<Esc>", true, false, true)
 local set_curpos = function(pos)
     vim.api.nvim_win_set_cursor(0, { pos[1], pos[2] - 1 })
@@ -256,6 +257,59 @@ describe("dot-repeat", function()
         check_lines({
             "this is a line",
             "there is .another.",
+        })
+    end)
+
+    it("can dot-repeat insert-mode surrounds", function()
+        set_lines({ "", "" })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal iaaa " .. ctrl_g .. "s{bbb" .. esc .. "j.")
+        check_lines({
+            "aaa { bbb }",
+            "aaa { bbb }",
+        })
+
+        set_lines({ "", "" })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal iaaa " .. ctrl_g .. "s(" .. ctrl_g .. 's"bbb' .. esc .. "j.")
+        check_lines({
+            'aaa ( "bbb" )',
+            'aaa ( "bbb" )',
+        })
+
+        set_lines({ "", "" })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal iaaa " .. ctrl_g .. "stdiv" .. cr .. "bbb" .. esc .. "j.")
+        check_lines({
+            "aaa <div>bbb</div>",
+            "aaa <div>bbb</div>",
+        })
+    end)
+
+    it("can dot-repeat insert-mode surrounds with multi-byte delimiters and user mappings", function()
+        require("nvim-surround").buffer_setup({
+            surrounds = {
+                ["Q"] = {
+                    add = { "“ ", " ”" },
+                },
+            },
+        })
+        vim.keymap.set("i", "(", "()<Left>", { buffer = true })
+
+        set_lines({ "", "" })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal iaaa " .. ctrl_g .. "sQbbb" .. esc .. "j.")
+        check_lines({
+            "aaa “ bbb ”",
+            "aaa “ bbb ”",
+        })
+
+        set_lines({ "", "" })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal iaaa " .. ctrl_g .. "s)bbb" .. esc .. "j.")
+        check_lines({
+            "aaa (bbb)",
+            "aaa (bbb)",
         })
     end)
 end)
