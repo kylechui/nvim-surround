@@ -170,14 +170,9 @@ end
 ---@return position @The position of the first byte of the character.
 ---@nodiscard
 M.get_first_byte = function(pos)
-    local byte = string.byte(M.get_line(pos[1]):sub(pos[2], pos[2]))
-    if not byte then
-        return pos
-    end
-    -- See https://en.wikipedia.org/wiki/UTF-8#Encoding
-    while byte >= 0x80 and byte < 0xc0 do
-        pos[2] = pos[2] - 1
-        byte = string.byte(M.get_line(pos[1]):sub(pos[2], pos[2]))
+    local line = M.get_line(pos[1])
+    if pos[2] >= 1 and pos[2] <= #line then
+        pos[2] = pos[2] + vim.str_utf_start(line, pos[2])
     end
     return pos
 end
@@ -187,17 +182,9 @@ end
 ---@return position @The position of the last byte of the character.
 ---@nodiscard
 M.get_last_byte = function(pos)
-    local byte = string.byte(M.get_line(pos[1]):sub(pos[2], pos[2]))
-    if not byte then
-        return pos
-    end
-    -- See https://en.wikipedia.org/wiki/UTF-8#Encoding
-    if byte >= 0xf0 then
-        pos[2] = pos[2] + 3
-    elseif byte >= 0xe0 then
-        pos[2] = pos[2] + 2
-    elseif byte >= 0xc0 then
-        pos[2] = pos[2] + 1
+    local line = M.get_line(pos[1])
+    if pos[2] >= 1 and pos[2] <= #line then
+        pos[2] = pos[2] + vim.str_utf_end(line, pos[2])
     end
     return pos
 end
@@ -313,10 +300,7 @@ M.highlight_selection = function(selection, duration)
         return
     end
 
-    -- Use the non-deprecated module if available.
-    local highlight = vim.hl or vim.highlight
-
-    highlight.range(
+    vim.hl.range(
         0,
         M.namespace.highlight,
         "NvimSurroundHighlight",

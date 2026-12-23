@@ -135,7 +135,9 @@ end, {
     silent = true,
     expr = true,
 })
-vim.keymap.set("n", "<Plug>(nvim-surround-delete)", require("nvim-surround").delete_surround, {
+vim.keymap.set("n", "<Plug>(nvim-surround-delete)", function()
+    return require("nvim-surround").delete_surround()
+end, {
     desc = "Delete a surrounding pair",
     expr = true,
     silent = true,
