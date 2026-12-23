@@ -115,40 +115,15 @@ M.visual_surround = function(args)
     end
     local sticky_pos = buffer.with_extmark(args.curpos, function()
         if vim.fn.visualmode() == "\22" then -- Visual block mode case (add delimiters to every line)
-            -- Get (visually) what columns the start and end are located at
-            local first_disp = vim.fn.strdisplaywidth(buffer.get_line(first_pos[1]):sub(1, first_pos[2] - 1)) + 1
-            local last_disp = vim.fn.strdisplaywidth(buffer.get_line(last_pos[1]):sub(1, last_pos[2] - 1)) + 1
-            -- Find the min/max for some variables, since visual blocks can either go diagonally or anti-diagonally
-            local mn_disp, mx_disp = math.min(first_disp, last_disp), math.max(first_disp, last_disp)
-            local mn_lnum, mx_lnum = math.min(first_pos[1], last_pos[1]), math.max(first_pos[1], last_pos[1])
-            -- Check if $ was used in creating the block selection
-            local surround_to_end_of_line = args.curswant == vim.v.maxcol
+            local region = vim.fn.getregionpos(vim.fn.getpos("'<"), vim.fn.getpos("'>"), { type = "\22" })
             -- Surround each line with the delimiter pair, last to first (for indexing reasons)
-            for lnum = mx_lnum, mn_lnum, -1 do
-                local line = buffer.get_line(lnum)
-                if surround_to_end_of_line then
-                    buffer.insert_text({ lnum, #buffer.get_line(lnum) + 1 }, delimiters[2])
-                else
-                    local index = buffer.get_last_byte({ lnum, 1 })[2]
-                    -- The current display count should be >= the desired one
-                    while vim.fn.strdisplaywidth(line:sub(1, index)) < mx_disp and index <= #line do
-                        index = buffer.get_last_byte({ lnum, index + 1 })[2]
-                    end
-                    -- Go to the end of the current character
-                    index = buffer.get_last_byte({ lnum, index })[2]
-                    buffer.insert_text({ lnum, index + 1 }, delimiters[2])
-                end
-
-                local index = 1
-                -- The current display count should be <= the desired one
-                while vim.fn.strdisplaywidth(line:sub(1, index - 1)) + 1 < mn_disp and index <= #line do
-                    index = buffer.get_last_byte({ lnum, index })[2] + 1
-                end
-                if vim.fn.strdisplaywidth(line:sub(1, index - 1)) + 1 > mn_disp then
-                    -- Go to the beginning of the previous character
-                    index = buffer.get_first_byte({ lnum, index - 1 })[2]
-                end
-                buffer.insert_text({ lnum, index }, delimiters[1])
+            for i = #region, 1, -1 do
+                local lnum, first, last = region[i][1][2], region[i][1][3], region[i][2][3]
+                -- Use the end of the line if the block is to the right of it, or if $ was used to select it
+                local eol = #buffer.get_line(lnum)
+                last = (last == 0 or args.curswant == vim.v.maxcol) and eol or buffer.get_last_byte({ lnum, last })[2]
+                buffer.insert_text({ lnum, last + 1 }, delimiters[2])
+                buffer.insert_text({ lnum, first == 0 and eol + 1 or first }, delimiters[1])
             end
         else -- Regular visual mode case
             last_pos = buffer.get_last_byte(last_pos)
