@@ -1,50 +1,31 @@
 local M = {}
 
--- Gets a TreeSitter node from the buffer. A thin compatibility shim over `vim.treesitter.get_node`.
----@param opts vim.treesitter.get_node.Opts
----@return TSNode|nil @The smallest named node at the given position.
+-- Finds a selection in the syntax trees at the cursor, from the innermost injected language to the outermost one.
+---@param find fun(root: TSNode, language: string): selection|nil Finds the best selection in one tree.
+---@return selection|nil @The first selection that contains the cursor, or the first one if there is none.
 ---@nodiscard
-local get_node = function(opts)
-    if vim.treesitter.get_node_at_pos then
-        local buffer = require("nvim-surround.buffer")
-
-        opts = opts or {}
-        -- The input position is (0, 0) indexed
-        local pos = opts.pos or { buffer.get_curpos()[1] - 1, buffer.get_curpos()[2] - 1 }
-        local bufnr = opts.bufnr or 0
-        return vim.treesitter.get_node_at_pos(bufnr, pos[1], pos[2], opts)
+M.find_selection = function(find)
+    local buffer = require("nvim-surround.buffer")
+    local ok, parser = pcall(vim.treesitter.get_parser)
+    if not ok or not parser then
+        return nil
     end
 
-    return vim.treesitter.get_node(opts)
-end
-
--- Returns whether or not a target node type is found in a list of types.
----@param target string The target type to be found.
----@param types string[] The list of types to search through.
----@return boolean @Whether or not the target type is found.
----@nodiscard
-local function is_any_of(target, types)
-    for _, type in ipairs(types) do
-        if target == type then
-            return true
+    local curpos = buffer.get_curpos()
+    local row, col = curpos[1] - 1, curpos[2] - 1
+    parser:parse({ row, row + 1 })
+    local nearest
+    local language_tree = parser:language_for_range({ row, col, row, col })
+    while language_tree do
+        local tree = language_tree:tree_for_range({ row, col, row, col })
+        local selection = tree and find(tree:root(), language_tree:lang())
+        if selection and buffer.is_inside(curpos, { left = selection, right = selection }) then
+            return selection
         end
+        nearest = nearest or selection
+        language_tree = language_tree:parent()
     end
-    return false
-end
-
--- Gets the root node for the buffer.
----@return TSNode|nil @The root node for the buffer.
----@nodiscard
-M.get_root = function()
-    local node = get_node()
-    return node and node:tree():root()
-end
-
--- Gets the current smallest node at the cursor.
----@return TSNode|nil @The smallest node containing the cursor, in the current buffer.
----@nodiscard
-M.get_node_at_cursor = function()
-    return get_node({ ignore_injections = false })
+    return nearest
 end
 
 -- Gets the selection that a TreeSitter node spans.
@@ -80,40 +61,24 @@ M.get_selection = function(node_types)
         node_types = { node_types }
     end
 
-    local root = M.get_root()
-    if root == nil then
-        return nil
-    end
-    -- DFS through the tree and find all nodes that have the given type
-    local stack = { root }
-    local nodes, selections_list = {}, {}
-    while #stack > 0 do
-        local cur = stack[#stack]
-        -- If the current node's type matches the target type, process it
-        if is_any_of(cur:type(), node_types) then
-            -- Add the current node to the stack
-            nodes[#nodes + 1] = cur
-            -- Compute the node's selection and add it to the list
-            local selection = M.get_node_selection(cur)
-            selections_list[#selections_list + 1] = {
-                left = { first_pos = selection.first_pos },
-                right = { last_pos = selection.last_pos },
-            }
+    return M.find_selection(function(root)
+        -- DFS through the tree and find all nodes that have the given type
+        local stack = { root }
+        local selections_list = {}
+        while #stack > 0 do
+            local cur = table.remove(stack)
+            if vim.tbl_contains(node_types, cur:type()) then
+                local selection = M.get_node_selection(cur)
+                selections_list[#selections_list + 1] = { left = selection, right = selection }
+            end
+            for child in cur:iter_children() do
+                stack[#stack + 1] = child
+            end
         end
-        -- Pop off of the stack
-        stack[#stack] = nil
-        -- Add the current node's children to the stack
-        for child in cur:iter_children() do
-            stack[#stack + 1] = child
-        end
-    end
-    -- Filter out the best pair of selections from the list
-    local best_selections = utils.filter_selections_list(selections_list)
-    return best_selections
-        and {
-            first_pos = best_selections.left.first_pos,
-            last_pos = best_selections.right.last_pos,
-        }
+        -- Filter out the best pair of selections from the list
+        local best_selections = utils.filter_selections_list(selections_list)
+        return best_selections and best_selections.left
+    end)
 end
 
 return M

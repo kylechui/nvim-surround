@@ -114,4 +114,29 @@ describe("function calls", function()
         vim.cmd("normal csfto_lower" .. cr)
         check_lines({ "local res = M.to_lower(prompt)" })
     end)
+
+    it("can be deleted using Tree-sitter", function()
+        vim.treesitter.query.set("lua", "textobjects", "(function_call) @call.outer")
+
+        -- Buffers that have not been parsed yet
+        vim.bo.filetype = "lua"
+        vim.treesitter.stop()
+        set_lines({ 'x = foo (1, ")", 2)' })
+        set_curpos({ 1, 11 })
+        vim.cmd("normal dsf")
+        check_lines({ 'x = 1, ")", 2' })
+
+        -- Inside of an injected language
+        set_lines({ 'vim.cmd ("echo 1")' })
+        set_curpos({ 1, 13 })
+        vim.cmd("normal dsf")
+        check_lines({ '"echo 1"' })
+
+        vim.bo.filetype = "vim"
+        vim.treesitter.start()
+        set_lines({ "lua << EOF", 'x = foo (1, ")", 2)', "EOF" })
+        set_curpos({ 2, 11 })
+        vim.cmd("normal dsf")
+        check_lines({ "lua << EOF", 'x = 1, ")", 2', "EOF" })
+    end)
 end)
