@@ -23,7 +23,7 @@ Surround selections, stylishly :sunglasses:
 
 ## :lock: Requirements
 
-- [Neovim 0.8+](https://github.com/neovim/neovim/releases)
+- [Neovim 0.11+](https://github.com/neovim/neovim/releases)
 - \[Recommended] If
   [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects)
   is installed, then Tree-sitter text-objects can be used to define surrounds,

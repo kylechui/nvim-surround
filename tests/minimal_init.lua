@@ -25,6 +25,8 @@ end
 function M.setup()
     vim.cmd([[set runtimepath=$VIMRUNTIME]])
     vim.opt.runtimepath:append(M.root())
+    -- Tree-sitter parsers that are bundled with Neovim
+    vim.opt.runtimepath:append(vim.fn.fnamemodify(vim.v.progpath, ":p:h:h") .. "/lib/nvim")
     vim.opt.packpath = { M.root(".tests/site") }
     M.load("nvim-lua/plenary.nvim")
     vim.env.XDG_CONFIG_HOME = M.root(".tests/config")

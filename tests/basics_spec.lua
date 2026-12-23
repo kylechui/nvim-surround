@@ -358,6 +358,18 @@ describe("nvim-surround", function()
         })
     end)
 
+    it("can surround blockwise visual selections with tabs and combining characters", function()
+        set_lines({ "xe\204\129yz", "xe\204\129yz" })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal " .. ctrl_v .. "jlSb")
+        check_lines({ "(xe\204\129)yz", "(xe\204\129)yz" })
+
+        set_lines({ "a\tb", "abcdefghij" })
+        set_curpos({ 2, 3 })
+        vim.cmd("normal " .. ctrl_v .. "klSb")
+        check_lines({ "a(\tb)", "ab(cdefghi)j" })
+    end)
+
     it("can delete delimiter pairs", function()
         set_lines({
             "local func = function()",

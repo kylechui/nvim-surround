@@ -64,12 +64,11 @@ M.get_selection = function(find)
     local a_first, a_last = buffer_text:find(find, cursor_index)
     -- Find the character positions of the pattern in the file (before the cursor)
     local b_first, b_last
-    -- Linewise search for the pattern before/on the cursor
-    for lnum = curpos[1], 1, -1 do
-        -- Get the file contents from the first line to current line
-        local cur_text = table.concat(buffer.get_lines(1, lnum - 1), end_of_line())
+    -- Linewise search for the pattern before/on the cursor, unless the first match in the file is after the cursor
+    local first = buffer_text:find(find)
+    for lnum = first and first <= cursor_index and curpos[1] or 0, 1, -1 do
         -- Find the character positions of the pattern in the file (before the cursor)
-        b_first, b_last = buffer_text:find(find, #cur_text + 1)
+        b_first, b_last = buffer_text:find(find, M.pos_to_index({ lnum, 1 }))
         if b_first and b_first <= cursor_index then
             break
         end

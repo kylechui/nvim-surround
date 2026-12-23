@@ -553,7 +553,6 @@ end
 ---@param user_opts user_options The user-provided options.
 ---@return options @The translated options.
 M.translate_opts = function(user_opts)
-    local input = require("nvim-surround.input")
     local opts = {}
     for key, value in pairs(user_opts) do
         if key == "surrounds" or key == "aliases" then
@@ -566,7 +565,7 @@ M.translate_opts = function(user_opts)
     if user_opts.surrounds then
         opts.surrounds = {}
         for char, user_surround in pairs(user_opts.surrounds) do
-            char = input.replace_termcodes(char)
+            char = char:find("^<.+>$") and vim.keycode(char) or char
             -- Special case translation for `invalid_key_behavior`
             if type(user_surround) ~= "nil" then
                 if char == "invalid_key_behavior" then
@@ -580,7 +579,7 @@ M.translate_opts = function(user_opts)
     if user_opts.aliases then
         opts.aliases = {}
         for char, user_alias in pairs(user_opts.aliases) do
-            char = input.replace_termcodes(char)
+            char = char:find("^<.+>$") and vim.keycode(char) or char
             opts.aliases[char] = M.translate_alias(user_alias)
         end
     end
