@@ -310,10 +310,7 @@ M.normal_callback = function(mode)
     -- Highlight the range and set a timer to clear it if necessary
     local highlight = config.get_opts().highlight
     if highlight.duration then
-        buffer.highlight_selection(selection)
-        if highlight.duration > 0 then
-            vim.defer_fn(buffer.clear_highlights, highlight.duration)
-        end
+        buffer.highlight_selection(selection, highlight.duration)
     end
     -- Get a character input and the delimiters (if not cached)
     if not cache.normal.delimiters then
@@ -379,11 +376,8 @@ M.change_callback = function()
         -- Highlight the range and set a timer to clear it if necessary
         local highlight = config.get_opts().highlight
         if highlight.duration then
-            buffer.highlight_selection(selections.left)
-            buffer.highlight_selection(selections.right)
-            if highlight.duration > 0 then
-                vim.defer_fn(buffer.clear_highlights, highlight.duration)
-            end
+            buffer.highlight_selection(selections.left, highlight.duration)
+            buffer.highlight_selection(selections.right, highlight.duration)
         end
 
         -- Get the new surrounding delimiter pair, prioritizing any delimiters in the cache

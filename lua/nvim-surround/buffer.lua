@@ -295,9 +295,14 @@ end
                                                Highlight helper functions
 --]====================================================================================================================]
 
+-- Timer that clears the highlights after the configured duration.
+---@type uv.uv_timer_t|nil
+local highlight_timer
+
 -- Highlights a given selection.
 ---@param selection selection|nil The selection to be highlighted.
-M.highlight_selection = function(selection)
+---@param duration integer Time in milliseconds until the highlight is cleared, or 0 to keep it.
+M.highlight_selection = function(selection, duration)
     if
         not selection
         or (
@@ -319,12 +324,19 @@ M.highlight_selection = function(selection)
         { selection.last_pos[1] - 1, selection.last_pos[2] - 1 },
         { inclusive = true }
     )
+    if duration > 0 and not highlight_timer then
+        highlight_timer = vim.defer_fn(M.clear_highlights, duration)
+    end
     -- Force the screen to highlight the text immediately
     vim.cmd.redraw()
 end
 
 -- Clears all nvim-surround highlights for the buffer.
 M.clear_highlights = function()
+    if highlight_timer and not highlight_timer:is_closing() then
+        highlight_timer:close()
+    end
+    highlight_timer = nil
     vim.api.nvim_buf_clear_namespace(0, M.namespace.highlight, 0, -1)
     -- Force the screen to clear the highlight immediately
     vim.cmd.redraw()
