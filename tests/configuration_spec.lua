@@ -531,6 +531,149 @@ describe("configuration", function()
         assert.are.same(get_extmarks(), {})
     end)
 
+    it("can move the cursor to the end of an action (normal)", function()
+        require("nvim-surround").buffer_setup({
+            move_cursor = "end",
+            surrounds = {
+                ["g"] = { add = { "«", "»" } },
+                ["n"] = { add = { "", { "", "" } } },
+            },
+        })
+
+        set_lines({ "hello world" })
+        set_curpos({ 1, 4 })
+        vim.cmd("normal ysiw)")
+        check_lines({ "(hello) world" })
+        check_curpos({ 1, 7 })
+
+        set_curpos({ 1, 10 })
+        vim.cmd("normal! .")
+        check_lines({ "(hello) (world)" })
+        check_curpos({ 1, 15 })
+
+        set_lines({ "hello" })
+        vim.cmd("normal 2ysiw(")
+        check_lines({ "( ( hello ) )" })
+        check_curpos({ 1, 13 })
+
+        set_lines({ "hello" })
+        vim.cmd("normal ysiwtdiv" .. cr)
+        check_lines({ "<div>hello</div>" })
+        check_curpos({ 1, 16 })
+
+        set_lines({ "hello" })
+        vim.cmd("normal ysiwg")
+        check_lines({ "«hello»" })
+        check_curpos({ 1, 8 })
+
+        set_lines({ "hello" })
+        vim.cmd("normal ysiwn")
+        check_lines({ "hello", "" })
+        check_curpos({ 2, 1 })
+
+        set_lines({ "" })
+        vim.cmd("normal yss)")
+        check_lines({ "()" })
+        check_curpos({ 1, 2 })
+
+        -- The cursor ends up on the closing delimiter, even after re-indenting
+        vim.bo.cindent = true
+        vim.bo.shiftwidth = 4
+        set_lines({ "{", "hello", "}" })
+        set_curpos({ 2, 3 })
+        vim.cmd("normal ySS}")
+        check_lines({ "{", "    {", "        hello", "    }", "}" })
+        check_curpos({ 4, 5 })
+
+        assert.are.same(get_extmarks(), {})
+    end)
+
+    it("can move the cursor to the end of an action (visual)", function()
+        require("nvim-surround").buffer_setup({ move_cursor = "end" })
+
+        set_lines({ "hello world" })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal veS)")
+        check_lines({ "(hello) world" })
+        check_curpos({ 1, 7 })
+
+        set_lines({ "hello", "world" })
+        set_curpos({ 1, 1 })
+        vim.cmd("normal VjS)")
+        check_lines({ "(", "hello", "world", ")" })
+        check_curpos({ 4, 1 })
+
+        -- Selects "anti-diagonally", from the top right to the bottom left
+        set_lines({ "hello", "world" })
+        set_curpos({ 1, 4 })
+        vim.cmd("normal! " .. ctrl_v .. "jhh")
+        vim.cmd("normal S)")
+        check_lines({ "h(ell)o", "w(orl)d" })
+        check_curpos({ 2, 6 })
+
+        set_lines({ "hello there", "world" })
+        set_curpos({ 1, 2 })
+        vim.cmd("normal! " .. ctrl_v .. "j$")
+        vim.cmd("normal S)")
+        check_lines({ "h(ello there)", "w(orld)" })
+        check_curpos({ 2, 7 })
+
+        assert.are.same(get_extmarks(), {})
+    end)
+
+    it("can move the cursor to the end of an action (delete)", function()
+        require("nvim-surround").buffer_setup({ move_cursor = "end" })
+
+        set_lines({ "another { sample } here" })
+        set_curpos({ 1, 12 })
+        vim.cmd("normal ds{")
+        check_lines({ "another sample here" })
+        check_curpos({ 1, 14 })
+
+        set_lines({ "((hello) world)" })
+        set_curpos({ 1, 4 })
+        vim.cmd("normal 2dsb")
+        check_lines({ "hello world" })
+        check_curpos({ 1, 11 })
+
+        set_lines({ "()" })
+        vim.cmd("normal dsb")
+        check_lines({ "" })
+        check_curpos({ 1, 1 })
+
+        assert.are.same(get_extmarks(), {})
+    end)
+
+    it("can move the cursor to the end of an action (change)", function()
+        require("nvim-surround").buffer_setup({ move_cursor = "end" })
+
+        set_lines({ "(hello) world" })
+        set_curpos({ 1, 4 })
+        vim.cmd("normal csbB")
+        check_lines({ "{hello} world" })
+        check_curpos({ 1, 7 })
+        vim.cmd("normal csBtdiv" .. cr)
+        check_lines({ "<div>hello</div> world" })
+        check_curpos({ 1, 16 })
+
+        set_lines({ "((hello) world)" })
+        set_curpos({ 1, 4 })
+        vim.cmd("normal 2csbr")
+        check_lines({ "[[hello] world]" })
+        check_curpos({ 1, 15 })
+
+        -- The cursor ends up on the closing delimiter, even after re-indenting
+        vim.bo.cindent = true
+        vim.bo.shiftwidth = 4
+        set_lines({ "{", "(hello)", "}" })
+        set_curpos({ 2, 3 })
+        vim.cmd("normal cSbB")
+        check_lines({ "{", "    {", "        hello", "    }", "}" })
+        check_curpos({ 4, 5 })
+
+        assert.are.same(get_extmarks(), {})
+    end)
+
     it("can partially define surrounds", function()
         require("nvim-surround").buffer_setup({
             surrounds = {

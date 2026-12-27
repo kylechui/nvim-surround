@@ -75,6 +75,7 @@ M.normal_surround = function(args)
     local last_pos = { args.selection.last_pos[1], args.selection.last_pos[2] + 1 }
 
     local delimiters = utils.repeat_delimiters(args.delimiters, cache.normal.count)
+    local end_extmark = buffer.set_extmark(last_pos)
     local sticky_pos = buffer.with_extmark(M.normal_curpos, function()
         buffer.insert_text(last_pos, delimiters[2])
         buffer.insert_text(first_pos, delimiters[1])
@@ -88,6 +89,7 @@ M.normal_surround = function(args)
     if args.line_mode then
         config.get_opts().indent_lines(first_pos[1], last_pos[1] + #delimiters[1] + #delimiters[2] - 2)
     end
+    buffer.set_end_curpos(end_extmark)
     M.pending_surround = false
 end
 
@@ -113,6 +115,7 @@ M.visual_surround = function(args)
     if vim.o.selection == "exclusive" then
         last_pos[2] = last_pos[2] - 1
     end
+    local end_extmark
     local sticky_pos = buffer.with_extmark(args.curpos, function()
         if vim.fn.visualmode() == "\22" then -- Visual block mode case (add delimiters to every line)
             -- Get (visually) what columns the start and end are located at
@@ -127,6 +130,7 @@ M.visual_surround = function(args)
             for lnum = mx_lnum, mn_lnum, -1 do
                 local line = buffer.get_line(lnum)
                 if surround_to_end_of_line then
+                    end_extmark = end_extmark or buffer.set_extmark({ lnum, #line + 1 })
                     buffer.insert_text({ lnum, #buffer.get_line(lnum) + 1 }, delimiters[2])
                 else
                     local index = buffer.get_last_byte({ lnum, 1 })[2]
@@ -136,6 +140,7 @@ M.visual_surround = function(args)
                     end
                     -- Go to the end of the current character
                     index = buffer.get_last_byte({ lnum, index })[2]
+                    end_extmark = end_extmark or buffer.set_extmark({ lnum, index + 1 })
                     buffer.insert_text({ lnum, index + 1 }, delimiters[2])
                 end
 
@@ -152,6 +157,7 @@ M.visual_surround = function(args)
             end
         else -- Regular visual mode case
             last_pos = buffer.get_last_byte(last_pos)
+            end_extmark = buffer.set_extmark({ last_pos[1], last_pos[2] + 1 })
             buffer.insert_text({ last_pos[1], last_pos[2] + 1 }, delimiters[2])
             buffer.insert_text(first_pos, delimiters[1])
         end
@@ -163,6 +169,7 @@ M.visual_surround = function(args)
         sticky_pos = sticky_pos,
         old_pos = args.curpos,
     })
+    buffer.set_end_curpos(end_extmark)
 end
 
 -- Delete a surrounding delimiter pair, if it exists.
@@ -184,6 +191,7 @@ M.delete_surround = function(args)
 
     local selections = utils.get_nearest_selections(args.del_char, "delete")
     if selections then
+        local end_extmark = buffer.set_extmark({ selections.right.last_pos[1], selections.right.last_pos[2] + 1 })
         local sticky_pos = buffer.with_extmark(args.curpos, function()
             buffer.delete_selection(selections.right)
             buffer.delete_selection(selections.left)
@@ -197,6 +205,7 @@ M.delete_surround = function(args)
             sticky_pos = sticky_pos,
             old_pos = args.curpos,
         })
+        buffer.set_end_curpos(end_extmark)
     end
 
     cache.set_callback("v:lua.require'nvim-surround'.delete_callback")
@@ -250,6 +259,7 @@ M.change_surround = function(args)
         selections.right.first_pos[2] = space_end + 1
     end
 
+    local end_extmark = buffer.set_extmark({ selections.right.last_pos[1], selections.right.last_pos[2] + 1 })
     local sticky_pos = buffer.with_extmark(args.curpos, function()
         buffer.change_selection(selections.right, delimiters[2])
         buffer.change_selection(selections.left, delimiters[1])
@@ -265,6 +275,7 @@ M.change_surround = function(args)
         local last_line = selections.right.last_pos[1]
         config.get_opts().indent_lines(first_line, last_line + #delimiters[1] + #delimiters[2] - 2)
     end
+    buffer.set_end_curpos(end_extmark)
 
     cache.set_callback("v:lua.require'nvim-surround'.change_callback")
 end

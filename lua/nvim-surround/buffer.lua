@@ -42,6 +42,16 @@ M.restore_curpos = function(pos)
     end
 end
 
+-- Move the cursor to the end of a surround action, if `move_cursor` is set to "end".
+---@param extmark integer The extmark right after the end of the action; gets deleted.
+M.set_end_curpos = function(extmark)
+    local pos = M.get_extmark(extmark)
+    M.del_extmark(extmark)
+    if require("nvim-surround.config").get_opts().move_cursor == "end" then
+        M.set_curpos(M.get_first_byte({ pos[1], math.max(pos[2] - 1, 1) }))
+    end
+end
+
 --[====================================================================================================================[
                                                  Mark helper functions
 --]====================================================================================================================]
@@ -134,12 +144,12 @@ M.get_extmark = function(extmark)
     return { pos[1] + 1, pos[2] + 1 }
 end
 
--- Creates an extmark for the given position.
+-- Creates an extmark for the given position, clamping the column to the end of the line.
 ---@param pos position The position in the buffer.
 ---@return integer @The extmark ID.
 ---@nodiscard
 M.set_extmark = function(pos)
-    return vim.api.nvim_buf_set_extmark(0, M.namespace.extmark, pos[1] - 1, pos[2] - 1, {})
+    return vim.api.nvim_buf_set_extmark(0, M.namespace.extmark, pos[1] - 1, pos[2] - 1, { strict = false })
 end
 
 -- Deletes an extmark from the buffer.
