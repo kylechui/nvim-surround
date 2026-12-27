@@ -640,6 +640,15 @@ character, and move with the text as the buffer changes.
     another { sample *}         ds{             another sampl*e
     (hello* world)              csbffoo<CR>     foo(hello* world)
 
+If `move_cursor` is set to `"end"`, the cursor moves to the end of the action,
+i.e. the last character of the closing delimiter, or of the remaining text when
+deleting a surround.
+
+    Old text                    Command         New text ~
+    some_t*ext                  ysiw[           [ some_text *]
+    another { *sample }         ds{             another sampl*e
+    (hello* world)              csbB            {hello world*}
+
 If `move_cursor` is set to `false`, the cursor won't move at all, regardless
 of how the buffer changes.
 
